@@ -679,11 +679,11 @@ for row in "${sync_services[@]}"; do
     image_platform=${COMPOSE_K3S_IMAGE_PLATFORM:-linux/amd64}
     remote_tar="/tmp/compose-k3s-${kube_project}-${service}-${short_id}.tar"
     if ! docker image save --platform "$image_platform" \
-        --output "$image_tar" "$immutable_image"; then
+        "$immutable_image" --output "$image_tar"; then
       rm -f "$image_tar"
       die "docker image save failed for $immutable_image"
     fi
-    python3 -c 'import os,sys,tarfile; p=sys.argv[1]; print("[compose-k3s-sync] archive bytes:", os.path.getsize(p)); print("[compose-k3s-sync] archive entries:", tarfile.open(p).getnames()[:12])' "$image_tar"
+    [[ -s "$image_tar" ]] || die "docker image save produced an empty archive for $immutable_image"
     if ! "${k3s_ctr[@]}" -n k8s.io images import \
         --platform "$image_platform" "$image_tar"; then
       rm -f "$image_tar"
