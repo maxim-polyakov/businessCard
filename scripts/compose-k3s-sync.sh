@@ -683,6 +683,7 @@ for row in "${sync_services[@]}"; do
       rm -f "$image_tar"
       die "docker image save failed for $immutable_image"
     fi
+    python3 -c 'import os,sys,tarfile; p=sys.argv[1]; print("[compose-k3s-sync] archive bytes:", os.path.getsize(p)); print("[compose-k3s-sync] archive entries:", tarfile.open(p).getnames()[:12])' "$image_tar"
     if ! "${k3s_ctr[@]}" -n k8s.io images import \
         --platform "$image_platform" "$image_tar"; then
       rm -f "$image_tar"
