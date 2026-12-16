@@ -676,12 +676,15 @@ for row in "${sync_services[@]}"; do
     docker image tag "$source_image" "$immutable_image"
 
     image_tar=$(mktemp "/tmp/compose-k3s-image.XXXXXX.tar")
+    image_platform=${COMPOSE_K3S_IMAGE_PLATFORM:-linux/amd64}
     remote_tar="/tmp/compose-k3s-${kube_project}-${service}-${short_id}.tar"
-    if ! docker image save --output "$image_tar" "$immutable_image"; then
+    if ! docker image save --platform "$image_platform" \
+        --output "$image_tar" "$immutable_image"; then
       rm -f "$image_tar"
       die "docker image save failed for $immutable_image"
     fi
-    if ! "${k3s_ctr[@]}" -n k8s.io images import - <"$image_tar"; then
+    if ! "${k3s_ctr[@]}" -n k8s.io images import \
+        --platform "$image_platform" "$image_tar"; then
       rm -f "$image_tar"
       die "local k3s image import failed for $immutable_image"
     fi
@@ -707,7 +710,7 @@ for row in "${sync_services[@]}"; do
       fi
       if ! ssh -o BatchMode=yes -o ConnectTimeout=15 \
           -o StrictHostKeyChecking=accept-new "baxic@${node_ip}" \
-          "sudo -n /usr/local/bin/k3s ctr -n k8s.io images import - < '$remote_tar'; rc=\$?; rm -f '$remote_tar'; exit \$rc"; then
+          "sudo -n /usr/local/bin/k3s ctr -n k8s.io images import --platform '$image_platform' '$remote_tar'; rc=\$?; rm -f '$remote_tar'; exit \$rc"; then
         rm -f "$image_tar"
         die "remote k3s image import failed for node $node_ip"
       fi
