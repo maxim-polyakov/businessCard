@@ -681,7 +681,7 @@ for row in "${sync_services[@]}"; do
       rm -f "$image_tar"
       die "docker image save failed for $immutable_image"
     fi
-    if ! "${k3s_ctr[@]}" -n k8s.io images import "$image_tar"; then
+    if ! "${k3s_ctr[@]}" -n k8s.io images import - <"$image_tar"; then
       rm -f "$image_tar"
       die "local k3s image import failed for $immutable_image"
     fi
@@ -707,7 +707,7 @@ for row in "${sync_services[@]}"; do
       fi
       if ! ssh -o BatchMode=yes -o ConnectTimeout=15 \
           -o StrictHostKeyChecking=accept-new "baxic@${node_ip}" \
-          "sudo -n /usr/local/bin/k3s ctr -n k8s.io images import '$remote_tar'; rc=\$?; rm -f '$remote_tar'; exit \$rc"; then
+          "sudo -n /usr/local/bin/k3s ctr -n k8s.io images import - < '$remote_tar'; rc=\$?; rm -f '$remote_tar'; exit \$rc"; then
         rm -f "$image_tar"
         die "remote k3s image import failed for node $node_ip"
       fi
